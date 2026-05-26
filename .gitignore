@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+output/
+segmix_cache/
+segmix_output/
+*.egg-info/
+dist/
+build/
+.env

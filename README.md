@@ -1,71 +1,58 @@
 # 晶圆缺陷分类训练框架
 
-基于 EfficientNet + CBAM注意力 + Focal Loss + SegMix增强 的晶圆缺陷分类训练框架。
+基于 EfficientNet + CBAM注意力 + Focal Loss + SegMix增强 的晶圆缺陷分类框架。
 
-## 融合 WaferDC 核心思路
+## 解决的三大问题
 
-- **特征聚类分组**：按图片特征聚类划分训练/验证集，防止数据泄露
-- **SegMix 增强**：从缺陷图抠出缺陷贴到不同背景，增强泛化能力
-- **注意力机制**：CBAM/ECA/CoordAtt，让模型聚焦缺陷关键区域
-- **Focal Loss + Center Loss**：聚焦困难样本 + 特征空间类间分离
+| 问题 | 解决方案 |
+|------|---------|
+| 训练准确率高但实际低 | 聚类分组划分训练/验证集，防止数据泄露 |
+| 两种缺陷太相似 | CBAM注意力 + Focal Loss 聚焦困难样本 |
+| 换晶圆就不认识 | SegMix 把缺陷贴到不同背景上训练 |
 
-## 数据目录结构
+## 项目结构
 
 ```
-dataset/
-├── class_0/       # 缺陷类别0（文件夹名随意，按字母排序编号）
-│   ├── 001.jpg
-│   ├── 002.jpg
-│   └── ...
-├── class_1/       # 缺陷类别1
-│   └── ...
-└── class_2/       # 缺陷类别2
-    └── ...
+├── config.py      # 配置参数（dataclass）
+├── model.py       # 模型定义（注意力 + EfficientNet）
+├── losses.py      # 损失函数（FocalLoss + CenterLoss）
+├── dataset.py     # 数据加载、聚类划分、SegMix增强
+├── train.py       # 训练入口
+├── predict.py     # 推理（含Grad-CAM热力图）
+└── utils.py       # 工具函数
 ```
 
-## 安装依赖
+## 快速开始
 
 ```bash
 pip install torch torchvision efficientnet-pytorch scikit-learn opencv-python pillow tqdm
+
+# 训练（聚类划分 + SegMix + CBAM）
+python train.py --data_dir dataset/ --use_segmix
+
+# 推理
+python predict.py --model_path output/best_model.pth --image test.jpg
+
+# 带热力图推理
+python predict.py --model_path output/best_model.pth --image test.jpg --gradcam
 ```
 
-## 使用方式
+## 全部参数
 
-### 基础训练（聚类划分 + CBAM + Focal Loss）
-```bash
-python train.py --data_dir dataset/ --model efficientnet-b4 --attention cbam
 ```
-
-### 完整训练（聚类划分 + SegMix增强 + CBAM + Focal Loss）
-```bash
-python train.py --data_dir dataset/ --model efficientnet-b4 --attention cbam --use_segmix
-```
-
-### 快速实验（随机划分，不加增强）
-```bash
-python train.py --data_dir dataset/ --model efficientnet-b0 --attention eca --no_cluster_split
-```
-
-### 全部参数
-```
---data_dir       数据目录路径
+--data_dir       数据目录（必填）
 --output_dir     输出目录
---model          EfficientNet版本: b0/b1/b2/b3/b4/b5/b6/b7
---attention      注意力类型: cbam/eca/coord/none
---epochs         训练轮数 (默认100)
---batch_size     批大小 (默认32)
---lr             学习率 (默认1e-4)
---n_clusters     聚类分组数 (默认5)
+--model          EfficientNet版本: b0~b7
+--attention      注意力类型: cbam/eca/none
+--epochs         训练轮数
+--batch_size     批大小
+--lr             学习率
+--n_clusters     聚类分组数
 --use_segmix     启用SegMix增强
---no_cluster_split  不用聚类划分（用随机划分）
+--no_cluster     不用聚类划分
+--patience       早停耐心值
 ```
 
-## 核心模块说明
+## License
 
-| 模块 | 说明 |
-|------|------|
-| `CBAM/ECA/CoordAtt` | 注意力机制，让模型学会关注缺陷区域 |
-| `FocalLoss` | 自动聚焦分不清的样本，降低简单样本权重 |
-| `CenterLoss` | 让同类缺陷在特征空间中聚集，不同类推开 |
-| `cluster_based_split` | 按特征聚类划分数据，避免数据泄露 |
-| `SegMixAugmentor` | 抠出缺陷贴到不同背景，增强泛化能力 |
+MIT
